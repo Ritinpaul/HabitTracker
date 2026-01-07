@@ -4,13 +4,17 @@ import { AuthPage } from './pages/AuthPage';
 import { Modal } from './components/ui/Modal';
 import { WeeklyView } from './components/Weekly/WeeklyView';
 import { useHabits } from './hooks/useHabits';
+import { TimeTracker } from './components/TimeTracker/TimeTracker';
 import { AnalyticsDashboard } from './components/Analytics/AnalyticsDashboard';
-import { Plus, Moon, Sun, LogOut, CheckCircle, BarChart } from 'lucide-react';
+import { Plus, Moon, Sun, LogOut, CheckCircle, BarChart, Clock, LayoutGrid } from 'lucide-react';
 
 // Inner App Component that has access to AuthContext
 const AuthenticatedApp = () => {
   const { user, logout } = useAuth();
   const { habits, logs, addHabit, toggleStatus, loading } = useHabits();
+
+  // Navigation State
+  const [activeView, setActiveView] = useState<'habits' | 'timer'>('habits');
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -56,7 +60,7 @@ const AuthenticatedApp = () => {
 
   return (
     <div className="w-full h-screen flex flex-col overflow-hidden text-sm bg-bg-app text-text-primary transition-colors duration-300">
-      <header className="h-16 bg-bg-sidebar border-b border-border-subtle flex items-center justify-between px-6 shrink-0 shadow-sm z-20">
+      <header className="h-16 bg-bg-sidebar border-b border-border-subtle flex items-center justify-between px-6 shrink-0 shadow-sm z-20 relative">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 bg-brand-primary rounded-lg flex items-center justify-center text-white shadow-lg shadow-brand-primary/20">
             <CheckCircle size={20} strokeWidth={2.5} />
@@ -69,6 +73,31 @@ const AuthenticatedApp = () => {
             </div>
           </div>
         </div>
+
+        {/* Navigation Tabs */}
+        <div className="flex bg-bg-card border border-border-subtle p-1 rounded-lg absolute left-1/2 -translate-x-1/2">
+          <button
+            onClick={() => setActiveView('habits')}
+            className={`flex items-center gap-2 px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeView === 'habits'
+                ? 'bg-bg-input text-text-primary shadow-sm'
+                : 'text-text-secondary hover:text-text-primary hover:bg-bg-card-hover'
+              }`}
+          >
+            <LayoutGrid size={16} />
+            Habits
+          </button>
+          <button
+            onClick={() => setActiveView('timer')}
+            className={`flex items-center gap-2 px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeView === 'timer'
+                ? 'bg-bg-input text-text-primary shadow-sm'
+                : 'text-text-secondary hover:text-text-primary hover:bg-bg-card-hover'
+              }`}
+          >
+            <Clock size={16} />
+            Timer
+          </button>
+        </div>
+
         <div className="flex items-center gap-2">
           <button
             onClick={() => setIsAnalyticsOpen(true)}
@@ -109,11 +138,15 @@ const AuthenticatedApp = () => {
       <main className="flex-1 overflow-hidden relative bg-bg-app p-6 flex flex-col">
         {/* Main Card Container */}
         <div className="flex-1 bg-bg-card rounded-xl shadow-sm border border-border-subtle overflow-hidden flex flex-col relative">
-          <WeeklyView
-            habits={habits}
-            logs={logs}
-            onToggleStatus={toggleStatus}
-          />
+          {activeView === 'habits' ? (
+            <WeeklyView
+              habits={habits}
+              logs={logs}
+              onToggleStatus={toggleStatus}
+            />
+          ) : (
+            <TimeTracker />
+          )}
         </div>
       </main>
       <footer className="h-6 bg-bg-header border-t border-border-main text-xs flex items-center px-2 shrink-0 justify-between text-text-secondary">

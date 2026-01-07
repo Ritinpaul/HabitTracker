@@ -16,3 +16,12 @@ export interface HabitStore {
     addHabit: (name: string) => void;
     toggleStatus: (habitId: string, date: string) => void;
 }
+
+export interface PomodoroSession {
+    id: string;
+    startTime: string; // ISO string
+    endTime: string; // ISO string
+    duration: number; // in seconds
+    label: 'FOCUS' | 'SHORT_BREAK' | 'LONG_BREAK';
+    completed: boolean;
+}

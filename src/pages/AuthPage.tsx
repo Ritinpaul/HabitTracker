@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Lock, Mail, Loader2, ArrowRight } from 'lucide-react';
+import { Lock, Mail, Loader2, ArrowRight, Eye, EyeOff } from 'lucide-react';
 
 const API_URL = import.meta.env.PROD ? '/api' : 'http://localhost:3001/api';
 
@@ -11,6 +11,7 @@ export const AuthPage = () => {
     const [password, setPassword] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -25,7 +26,15 @@ export const AuthPage = () => {
                 body: JSON.stringify({ email, password }),
             });
 
-            const data = await res.json();
+            // Handle non-JSON responses (like 404 HTML or 500 crash)
+            const contentType = res.headers.get("content-type");
+            let data;
+            if (contentType && contentType.includes("application/json")) {
+                data = await res.json();
+            } else {
+                // Return detailed error for non-JSON responses (e.g. 404 Not Found)
+                throw new Error(`Error ${res.status}: ${res.statusText || 'Server error'}`);
+            }
 
             if (!res.ok) {
                 throw new Error(data.error || 'Authentication failed');
@@ -33,7 +42,8 @@ export const AuthPage = () => {
 
             login(data.token, data.user);
         } catch (err: any) {
-            setError(err.message);
+            console.error("Login Error:", err);
+            setError(err.message || "Something went wrong. Please check your connection.");
         } finally {
             setIsLoading(false);
         }
@@ -82,13 +92,20 @@ export const AuthPage = () => {
                         <div className="relative group">
                             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted group-focus-within:text-brand-primary transition-colors" size={18} />
                             <input
-                                type="password"
+                                type={showPassword ? "text" : "password"}
                                 required
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                className="w-full pl-10 pr-4 py-2.5 bg-bg-input border border-border-strong rounded-lg focus:ring-2 focus:ring-brand-primary/50 focus:border-brand-primary outline-none transition-all placeholder-text-muted text-text-primary"
+                                className="w-full pl-10 pr-10 py-2.5 bg-bg-input border border-border-strong rounded-lg focus:ring-2 focus:ring-brand-primary/50 focus:border-brand-primary outline-none transition-all placeholder-text-muted text-text-primary"
                                 placeholder="••••••••"
                             />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword(!showPassword)}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary transition-colors"
+                            >
+                                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                            </button>
                         </div>
                     </div>
 

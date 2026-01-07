@@ -8,8 +8,17 @@ import jwt from 'jsonwebtoken';
 dotenv.config();
 
 const app = express();
-app.use(cors());
+app.use(cors({
+    origin: process.env.CLIENT_URL || '*', // Allow specific domain in prod, all in dev
+    credentials: true
+}));
 app.use(express.json());
+
+// Request Logger
+app.use((req, res, next) => {
+    console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`);
+    next();
+});
 
 // Database Client (Pooled for serverless is ideal, but using single client for now)
 const getClient = () => {
@@ -174,6 +183,68 @@ app.post('/api/logs', authenticateToken, async (req: any, res) => {
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: 'Failed to update log' });
+    } finally {
+        await client.end();
+    }
+});
+
+
+// --- TIME TRACKER ROUTES ---
+
+// Initialize Time Tracker Table
+const initTimeTrackerDB = async () => {
+    const client = getClient();
+    try {
+        await client.connect();
+        // Initialize table if not exists (Safe for production)
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS pomodoro_sessions (
+                id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+                user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+                start_time TIMESTAMP WITH TIME ZONE NOT NULL,
+                end_time TIMESTAMP WITH TIME ZONE NOT NULL,
+                duration INTEGER NOT NULL,
+                label VARCHAR(50) NOT NULL,
+                completed BOOLEAN DEFAULT TRUE,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+            );
+        `);
+    } catch (error) {
+        console.error('Failed to init Time Tracker DB', error);
+    } finally {
+        await client.end();
+    }
+};
+initTimeTrackerDB();
+
+app.get('/api/sessions', authenticateToken, async (req: any, res) => {
+    const client = getClient();
+    try {
+        await client.connect();
+        const result = await client.query('SELECT * FROM pomodoro_sessions WHERE user_id = $1 ORDER BY end_time DESC LIMIT 50', [req.user.id]);
+        res.json(result.rows);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Failed to fetch sessions' });
+    } finally {
+        await client.end();
+    }
+});
+
+app.post('/api/sessions', authenticateToken, async (req: any, res) => {
+    const { startTime, endTime, duration, label, completed } = req.body;
+    const client = getClient();
+    try {
+        await client.connect();
+        const result = await client.query(`
+            INSERT INTO pomodoro_sessions (user_id, start_time, end_time, duration, label, completed)
+            VALUES ($1, $2, $3, $4, $5, $6)
+            RETURNING *
+        `, [req.user.id, startTime, endTime, duration, label, completed]);
+        res.json(result.rows[0]);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Failed' });
     } finally {
         await client.end();
     }

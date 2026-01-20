@@ -221,7 +221,21 @@ app.get('/api/sessions', authenticateToken, async (req: any, res) => {
     const client = getClient();
     try {
         await client.connect();
-        const result = await client.query('SELECT * FROM pomodoro_sessions WHERE user_id = $1 ORDER BY end_time DESC LIMIT 50', [req.user.id]);
+        const result = await client.query(`
+            SELECT 
+                id, 
+                user_id as "userId", 
+                start_time as "startTime", 
+                end_time as "endTime", 
+                duration, 
+                label, 
+                completed, 
+                created_at as "createdAt"
+            FROM pomodoro_sessions 
+            WHERE user_id = $1 
+            ORDER BY end_time DESC 
+            LIMIT 50
+        `, [req.user.id]);
         res.json(result.rows);
     } catch (error) {
         console.error(error);
@@ -239,7 +253,15 @@ app.post('/api/sessions', authenticateToken, async (req: any, res) => {
         const result = await client.query(`
             INSERT INTO pomodoro_sessions (user_id, start_time, end_time, duration, label, completed)
             VALUES ($1, $2, $3, $4, $5, $6)
-            RETURNING *
+            RETURNING 
+                id, 
+                user_id as "userId", 
+                start_time as "startTime", 
+                end_time as "endTime", 
+                duration, 
+                label, 
+                completed, 
+                created_at as "createdAt"
         `, [req.user.id, startTime, endTime, duration, label, completed]);
         res.json(result.rows[0]);
     } catch (error) {

@@ -247,6 +247,15 @@ app.get('/api/sessions', authenticateToken, async (req: any, res) => {
 
 app.post('/api/sessions', authenticateToken, async (req: any, res) => {
     const { startTime, endTime, duration, label, completed } = req.body;
+
+    // Validation
+    if (!duration || typeof duration !== 'number' || duration <= 0) {
+        return res.status(400).json({ error: 'Invalid duration' });
+    }
+    if (!['FOCUS', 'SHORT_BREAK', 'LONG_BREAK'].includes(label)) {
+        return res.status(400).json({ error: 'Invalid label' });
+    }
+
     const client = getClient();
     try {
         await client.connect();

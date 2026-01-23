@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import type { PomodoroSession } from '../../types';
 import { X } from 'lucide-react';
+import { isSameDay, parseISO, subDays, format } from 'date-fns';
 
 interface TrackerAnalyticsProps {
     sessions: PomodoroSession[];
@@ -22,22 +23,19 @@ export const TrackerAnalytics: React.FC<TrackerAnalyticsProps> = ({ sessions, on
     const weeklyData = useMemo(() => {
         const days = [];
         for (let i = 6; i >= 0; i--) {
-            const d = new Date();
-            d.setDate(d.getDate() - i);
-            days.push(d);
+            days.push(subDays(new Date(), i));
         }
 
         return days.map(date => {
-            const dateStr = date.toDateString();
             const dailySessions = sessions.filter(
-                s => new Date(s.endTime).toDateString() === dateStr && s.label === 'FOCUS'
+                s => isSameDay(parseISO(s.endTime), date) && s.label === 'FOCUS'
             );
             const totalMinutes = dailySessions.reduce((acc, s) => acc + s.duration, 0) / 60;
 
             return {
-                day: date.toLocaleDateString('en-US', { weekday: 'short' }),
+                day: format(date, 'EEE'), // Mon, Tue...
                 minutes: Math.round(totalMinutes),
-                fullDate: dateStr
+                fullDate: format(date, 'PP') // Oct 29, 2023
             };
         });
     }, [sessions]);
